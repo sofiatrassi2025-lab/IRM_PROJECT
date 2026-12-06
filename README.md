@@ -22,4 +22,4 @@ Les archives volumineuses (`IXI-T1.tar`, `ixi_slices_128.tar`) sont stockées su
   - Affichage Matplotlib : utiliser `img.T` avec `origin="lower"`.
   - Évaluation (Étudiante 4) : mesurer PSNR/SSIM sur l’image entière **et** sur la zone cerveau masquée (`img > 0.05`) pour éviter le biais du fond noir.
  
-new
+
