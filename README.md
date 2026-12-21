@@ -8,7 +8,7 @@ Projet commun sur le dataset **IXI-T1** (coupes 2D axiales `128×128`).
 - **Malak Gueddou (`etudiante3_train/`)** : Entraînement, hyperparamètres et suivi des courbes de loss.
 - **Malak Dhaili (`etudiante4_eval/`)** : Évaluation (PSNR, SSIM, taux de compression) et comparaison JPEG / JPEG2000.
 
-## Données préparées (Étudiante 1)
+# Données préparées (Étudiante 1)
 Les archives volumineuses (`IXI-T1.tar`, `ixi_slices_128.tar`) sont stockées sur le Google Drive partagé `Projet_IRM` (non versionnées sur GitHub).
 
 - **Patients** : 581 patients uniques (3 sites : Guys, HH, IOP) — 0 doublon, 0 fichier corrompu.
@@ -95,9 +95,9 @@ Les tests vérifient les dimensions, la propagation des gradients, la modificati
 
 **Remarque :** la reconstruction exacte ne garantit pas automatiquement une réduction de la taille des fichiers. Le taux de compression doit être mesuré séparément.tient les explications et les tests de construction du modèle.
 
-## Partie entraînement — Étudiante 3 : Malak Gueddou
+# Partie entraînement et expérimentation — Étudiante 3 : Malak Gueddou
 
-### 1. Configuration de l'entraînement
+### 1. Entraînement du modèle INN sans perte
 
 Le modèle INN sans perte a été entraîné à partir du jeu de données IRM IXI-T1.
 
@@ -110,7 +110,7 @@ Les paramètres utilisés sont les suivants :
 - Fonction de perte : erreur quadratique moyenne (MSE)
 - Répartition des données : 70 % entraînement, 15 % validation et 15 % test, avec séparation par patient.
 
-### 2. Résultats de l'entraînement
+### 2. Résultats de l'entraînement INN
 
 | Époque | Loss entraînement | Loss validation |
 |---|---:|---:|
@@ -120,7 +120,7 @@ Les paramètres utilisés sont les suivants :
 
 Loss du prédicteur sur le jeu de test : 0,00168062.
 
-### 3. Vérification de la reconstruction sans perte
+### 3. Vérification de la reconstruction sans perte — INN
 
 Une vérification a été effectuée sur les 19 551 images du jeu de test.
 
@@ -131,7 +131,7 @@ Une vérification a été effectuée sur les 19 551 images du jeu de test.
 
 Toutes les images testées ont été reconstruites exactement à l'identique des images originales.
 
-### 4. Expérience de compression
+### 4. Expérience de compression ZIP — INN
 
 Une expérience de compression ZIP a été réalisée sur les données encodées et les résidus du jeu de test.
 
@@ -142,61 +142,63 @@ Une expérience de compression ZIP a été réalisée sur les données encodées
 
 Après extraction de l'archive ZIP, les 19 551 images ont été reconstruites sans aucune différence.
 
-**Remarque :** ces résultats concernent uniquement le jeu de test. Le fichier contenant les poids du modèle n'est pas inclus dans l'archive ZIP. La compression de l'ensemble des 128 432 images n'a pas encore été évaluée.
+**Remarque :** ces résultats concernent uniquement le jeu de test. Le fichier contenant les poids du modèle n'est pas inclus dans l'archive ZIP utilisée pour cette expérience.
 
-## Partie évaluation — Étudiante 4
+---
 
-### 1. Travail déjà réalisé
+### 5. Expérimentation complémentaire : ZeroMaskCNN
 
-L'entraînement du modèle INN sans perte a été effectué sur le jeu de données IRM IXI-T1.
+Une expérimentation complémentaire a été réalisée avec ZeroMaskCNN, un réseau de neurones convolutif destiné à prédire les positions nulles dans la représentation transformée des images IRM.
 
-Les vérifications réalisées sur le jeu de test ont donné les résultats suivants :
+L'objectif est d'améliorer la représentation des données à stocker tout en conservant la possibilité d'une reconstruction strictement sans perte.
 
-- Nombre d'images testées : 19 551.
-- Images reconstruites à l'identique : 19 551.
-- Images différentes : 0.
-- Différence maximale entre les images originales et reconstruites : 0.
-- Réduction de taille obtenue avec ZIP sur les données encodées et les résidus : 47,51 %.
-- Facteur de compression obtenu : environ 1,905:1.
+L'architecture ZeroMaskCNN comporte :
 
-Ces résultats constituent une première base pour l'évaluation. Ils concernent uniquement le jeu de test.
+- Une première couche convolutive : 8 vers 32 canaux.
+- Une fonction d'activation ReLU.
+- Une deuxième couche convolutive : 32 vers 32 canaux.
+- Une deuxième fonction d'activation ReLU.
+- Une couche convolutive finale : 32 vers 8 canaux.
+- Nombre total de paramètres : 11 848.
 
-### 2. Fichiers disponibles
+### 6. Principe de la méthode ZeroMaskCNN
 
-Les fichiers liés à l'entraînement sont disponibles dans :
+Le processus expérimental comprend les étapes suivantes :
 
-`results/training/`
+1. Application de deux transformations PixelUnshuffle.
+2. Séparation de la représentation transformée en deux composantes A et B.
+3. Prédiction du masque des positions nulles de B par ZeroMaskCNN.
+4. Calcul du masque de correction entre le masque prédit et le masque réel.
+5. Conservation des valeurs non nulles de B.
+6. Compression des données nécessaires à la reconstruction à l'aide de zlib.
 
-- `lossless_inn_train_subjects_epoch3_reproduced.pth` : poids du modèle entraîné.
-- `training_history.json` : historique des pertes d'entraînement et de validation.
-- `resultats_entrainement.txt` : résumé des résultats obtenus.
+La décompression utilise les informations conservées pour reconstruire les composantes et retrouver les images originales.
 
-L'architecture du modèle se trouve dans :
+### 7. Résultats de l'expérience ZeroMaskCNN
 
-`architecture_inn.py`
+L'évaluation a été effectuée sur 6 248 images du jeu de test.
 
-### 3. Travail demandé pour l'évaluation
+| Indicateur | Résultat |
+|---|---:|
+| Nombre d'images testées | 6 248 |
+| Images reconstruites exactement | 6 248 |
+| Images présentant une différence | 0 |
+| Différence maximale | 0 |
+| Différence moyenne | 0 |
+| Taille originale | 390,50 MB |
+| Taille des données compressées | 203,156 MB |
+| Taille du modèle | 0,048 MB |
+| Taille totale avec modèle | 203,204 MB |
+| Réduction de stockage, modèle inclus | 47,96 % |
+| Temps d'encodage | 74,44 secondes |
+| Temps de décodage et de vérification | 81,97 secondes |
 
-L'objectif est d'évaluer les performances du modèle et de présenter les résultats de manière comparative.
+La vérification bit à bit a confirmé que les 6 248 images reconstruites sont exactement identiques aux images originales.
 
-Les tâches à réaliser sont :
+### 8. Conclusion de mon travail
 
-1. Charger le modèle entraîné à partir du fichier `.pth`.
-2. Évaluer la reconstruction des images sur le jeu de test.
-3. Confirmer que la reconstruction est exactement identique aux images originales.
-4. Calculer et présenter les métriques adaptées à la compression sans perte, notamment le taux de compression, le facteur de compression et la taille des fichiers.
-5. Comparer les résultats obtenus avec des méthodes classiques de compression, notamment ZIP, JPEG et JPEG2000, en précisant les limites de comparaison avec les méthodes avec perte.
-6. Présenter les résultats sous forme de tableaux et de graphiques.
-7. Analyser les avantages et les limites de la méthode proposée.
+Les expérimentations ont permis d'étudier deux approches de compression sans perte : le modèle INN et la méthode complémentaire ZeroMaskCNN.
 
-### 4. Précisions importantes
+L'expérience ZeroMaskCNN a obtenu une réduction de stockage de 47,96 %, en incluant la taille du modèle, avec une reconstruction exactement identique sur les 6 248 images du jeu de test.
 
-- Le modèle doit être chargé avec l'architecture correspondante définie dans `architecture_inn.py`.
-- La reconstruction doit être vérifiée à partir des données encodées et des résidus nécessaires au décodage.
-- La réduction de taille de 47,51 % correspond à une expérience ZIP réalisée sur les données encodées et les résidus du jeu de test.
-- Le fichier des poids du modèle n'est pas inclus dans l'archive ZIP utilisée pour cette expérience.
-- Il ne faut pas présenter les résultats obtenus sur le jeu de test comme des résultats sur l'ensemble du dataset.
-
-### 5. Résultat attendu
-
-Produire une évaluation complète du modèle INN sans perte, avec des métriques, des comparaisons expérimentales, des tableaux, des graphiques et une interprétation des résultats.
+Ces résultats constituent une base expérimentale pour l'analyse des performances de la méthode proposée et sa comparaison avec les techniques classiques de compression.
