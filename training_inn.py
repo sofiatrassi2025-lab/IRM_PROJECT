@@ -1,7 +1,7 @@
 
 # ==========================================
 # TRAINING - LOSSLESS MRI COMPRESSION
-# Responsable : Malak
+# Responsable : Malak Gueddou
 # ==========================================
 
 import os
