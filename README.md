@@ -97,121 +97,141 @@ Les tests vérifient les dimensions, la propagation des gradients, la modificati
 
 # Partie entraînement et expérimentation — Étudiante 3 : Malak Gueddou
 
-### 1. Entraînement du modèle INN sans perte
+Cette partie présente les travaux réalisés sur l'entraînement des modèles, le suivi de leurs performances et les expérimentations de compression sans perte appliquées aux images IRM du dataset IXI-T1.
 
-Le modèle INN sans perte a été entraîné à partir du jeu de données IRM IXI-T1.
+## 1. Entraînement du modèle INN
 
-Les paramètres utilisés sont les suivants :
+Le modèle INN (Invertible Neural Network) a été entraîné afin d'étudier la prédiction des composantes transformées et leur utilisation dans un processus de compression réversible.
 
-- Nombre d'époques : 3
-- Taille du lot (Batch Size) : 4
-- Optimiseur : Adam
-- Taux d'apprentissage : 0,001
-- Fonction de perte : erreur quadratique moyenne (MSE)
-- Répartition des données : 70 % entraînement, 15 % validation et 15 % test, avec séparation par patient.
+**Configuration de l'entraînement :**
 
-### 2. Résultats de l'entraînement INN
+| Paramètre | Valeur |
+|---|---|
+| Nombre d'époques | 3 |
+| Batch size | 4 |
+| Optimiseur | Adam |
+| Learning rate | 0,001 |
+| Fonction de perte | MSE |
+| Répartition des données | 70 % / 15 % / 15 % |
 
-| Époque | Loss entraînement | Loss validation |
+**Résultats de l'entraînement :**
+
+| Époque | Train Loss | Validation Loss |
 |---|---:|---:|
 | 1 | 0,00224526 | 0,00173107 |
 | 2 | 0,00172757 | 0,00166238 |
 | 3 | 0,00168228 | 0,00162845 |
 
-Loss du prédicteur sur le jeu de test : 0,00168062.
+Loss du prédicteur sur le jeu de test : **0,00168062**.
 
-### 3. Vérification de la reconstruction sans perte — INN
+**Évolution de la fonction de perte :**
 
-Une vérification a été effectuée sur les 19 551 images du jeu de test.
+![Courbes d'entraînement et de validation INN](INN_Graphiques/inn_training_validation_loss.png)
 
-- Nombre d'images testées : 19 551
-- Images reconstruites à l'identique : 19 551
-- Images présentant une différence : 0
-- Différence maximale : 0
+La diminution des pertes au fil des époques indique une amélioration de l'apprentissage du prédicteur.
 
-Toutes les images testées ont été reconstruites exactement à l'identique des images originales.
+## 2. Vérification de la reconstruction et compression ZIP — INN
 
-### 4. Expérience de compression ZIP — INN
-
-Une expérience de compression ZIP a été réalisée sur les données encodées et les résidus du jeu de test.
-
-- Taille originale : 1 281 294 336 octets
-- Taille de l'archive ZIP : 672 596 395 octets
-- Réduction de taille : 47,51 %
-- Facteur de compression : environ 1,905:1
-
-Après extraction de l'archive ZIP, les 19 551 images ont été reconstruites sans aucune différence.
-
-**Remarque :** ces résultats concernent uniquement le jeu de test. Le fichier contenant les poids du modèle n'est pas inclus dans l'archive ZIP utilisée pour cette expérience.
-
----
-
-### 5. Expérimentation complémentaire : ZeroMaskCNN
-
-Une expérimentation complémentaire a été réalisée avec ZeroMaskCNN, un réseau de neurones convolutif destiné à prédire les positions nulles dans la représentation transformée des images IRM.
-
-L'objectif est d'améliorer la représentation des données à stocker tout en conservant la possibilité d'une reconstruction strictement sans perte.
-
-L'architecture ZeroMaskCNN comporte :
-
-- Une première couche convolutive : 8 vers 32 canaux.
-- Une fonction d'activation ReLU.
-- Une deuxième couche convolutive : 32 vers 32 canaux.
-- Une deuxième fonction d'activation ReLU.
-- Une couche convolutive finale : 32 vers 8 canaux.
-- Nombre total de paramètres : 11 848.
-
-### 6. Principe de la méthode ZeroMaskCNN
-
-Le processus expérimental comprend les étapes suivantes :
-
-1. Application de deux transformations PixelUnshuffle.
-2. Séparation de la représentation transformée en deux composantes A et B.
-3. Prédiction du masque des positions nulles de B par ZeroMaskCNN.
-4. Calcul du masque de correction entre le masque prédit et le masque réel.
-5. Conservation des valeurs non nulles de B.
-6. Compression des données nécessaires à la reconstruction à l'aide de zlib.
-
-La décompression utilise les informations conservées pour reconstruire les composantes et retrouver les images originales.
-
-### 7. Résultats de l'expérience ZeroMaskCNN
-
-L'évaluation a été effectuée sur 6 248 images du jeu de test.
+Une expérience de vérification a été réalisée sur 19 551 images afin de contrôler la réversibilité du processus d'encodage et de décodage.
 
 | Indicateur | Résultat |
 |---|---:|
-| Nombre d'images testées | 6 248 |
-| Images reconstruites exactement | 6 248 |
-| Images présentant une différence | 0 |
+| Images testées | 19 551 |
+| Images identiques | 19 551 |
+| Images différentes | 0 |
 | Différence maximale | 0 |
-| Différence moyenne | 0 |
+
+La comparaison numérique confirme une reconstruction exacte des images testées.
+
+Une expérience complémentaire a ensuite consisté à compresser les données encodées et les résidus à l'aide de ZIP.
+
+| Indicateur | Résultat |
+|---|---:|
+| Taille originale | 1 281 294 336 octets |
+| Taille de l'archive ZIP | 672 596 395 octets |
+| Réduction de stockage | 47,51 % |
+| Rapport de compression | 1,905:1 |
+
+Après extraction, les 19 551 images ont été reconstruites sans différence.
+
+*Remarque : les poids du modèle ne sont pas inclus dans cette mesure de compression.*
+
+## 3. Expérimentation complémentaire : ZeroMaskCNN
+
+Une deuxième approche a été étudiée avec ZeroMaskCNN. Ce réseau convolutif a pour objectif de prédire les positions nulles dans la représentation transformée des images IRM afin de réduire la quantité d'informations à stocker.
+
+**Architecture du réseau :**
+
+| Couche | Opération |
+|---|---|
+| Entrée | 8 canaux |
+| Conv2D | 8 → 32 canaux |
+| Activation | ReLU |
+| Conv2D | 32 → 32 canaux |
+| Activation | ReLU |
+| Conv2D | 32 → 8 canaux |
+
+Nombre total de paramètres entraînables : **11 848**.
+
+### 3.1. Principe de fonctionnement
+
+Le processus expérimental suit les étapes suivantes :
+
+1. Application de deux transformations PixelUnshuffle à l'image.
+2. Séparation de la représentation transformée en deux composantes A et B.
+3. Utilisation de ZeroMaskCNN pour prédire le masque des positions nulles de B à partir de A.
+4. Calcul d'un masque de correction permettant de prendre en compte les différences entre le masque prédit et le masque réel.
+5. Conservation des informations nécessaires à la reconstruction.
+6. Compression des données conservées avec zlib.
+
+Lors du décodage, les informations compressées et le masque de correction sont utilisés pour retrouver la représentation initiale et reconstruire l'image.
+
+### 3.2. Suivi de l'entraînement
+
+Les graphiques suivants présentent l'évolution de la perte d'entraînement et des métriques de validation du réseau ZeroMaskCNN.
+
+![Courbe de perte ZeroMaskCNN](ZeroMask_Experiment/Graphiques/zeromask_train_loss.png)
+
+![Métriques de validation ZeroMaskCNN](ZeroMask_Experiment/Graphiques/zeromask_validation_metrics.png)
+
+### 3.3. Résultats de l'évaluation
+
+L'expérience a été évaluée sur 6 248 images.
+
+| Indicateur | Résultat |
+|---|---:|
+| Images testées | 6 248 |
+| Images identiques après reconstruction | 6 248 |
+| Images différentes | 0 |
+| Erreur maximale | 0 |
+| Erreur moyenne | 0 |
 | Taille originale | 390,50 MB |
-| Taille des données compressées | 203,156 MB |
+| Données compressées | 203,156 MB |
 | Taille du modèle | 0,048 MB |
-| Taille totale avec modèle | 203,204 MB |
-| Réduction de stockage, modèle inclus | 47,96 % |
-| Temps d'encodage | 74,44 secondes |
-| Temps de décodage et de vérification | 81,97 secondes |
+| Taille totale, modèle inclus | 203,204 MB |
+| Réduction de stockage | 47,96 % |
+| Temps d'encodage | 74,44 s |
+| Temps de décodage et de vérification | 81,97 s |
 
-La vérification bit à bit a confirmé que les 6 248 images reconstruites sont exactement identiques aux images originales.
+La vérification bit à bit confirme que les 6 248 images ont été reconstruites exactement à l'identique.
 
-### Graphiques des résultats
+### 3.4. Visualisation des performances
 
-**Comparaison des tailles de stockage**
+**Comparaison des tailles de stockage :**
 
-![Comparaison du stockage](comparaison_stockage.png)
+![Comparaison des tailles de stockage](Resultats_Finaux/comparaison_stockage.png)
 
-**Temps d'exécution**
+**Temps d'exécution :**
 
-![Temps d'exécution](temps_execution.png)
+![Temps d'exécution](Resultats_Finaux/temps_execution.png)
 
-**Performances de ZeroMaskCNN**
+**Performances de ZeroMaskCNN :**
 
-![Performances ZeroMaskCNN](performances_zeromask.png)
+![Performances de ZeroMaskCNN](Resultats_Finaux/performances_zeromask.png)
 
-### 8. Comparaison des trois méthodes
+## 4. Comparaison de trois méthodes de compression
 
-Une comparaison complémentaire a été réalisée sur 6 177 images réparties en 49 batches afin d'évaluer l'impact du CNN et de la correction sur la taille des données compressées.
+Une comparaison complémentaire a été effectuée sur 6 177 images réparties en 49 batches. Elle permet d'étudier l'effet du CNN et de la correction sur la taille totale des données compressées.
 
 | Méthode | Taille totale |
 |---|---:|
@@ -219,17 +239,24 @@ Une comparaison complémentaire a été réalisée sur 6 177 images réparties e
 | CNN | 224 412 230 octets |
 | CNN corrigé | 210 280 961 octets |
 
-La méthode CNN seule augmente la taille de 6,19 % par rapport à la baseline. En revanche, la méthode CNN corrigé réduit la taille d'environ 0,50 %.
+**Analyse des résultats :**
 
-Cette comparaison montre que la correction permet une légère amélioration du stockage par rapport à la méthode de référence.
+- La méthode CNN seule augmente la taille totale de 6,19 % par rapport à la baseline.
+- La méthode CNN corrigé réduit la taille d'environ 0,50 % par rapport à la baseline.
 
-### 9. Test global de compression sans perte — UINT32
+La correction améliore donc le résultat obtenu avec le CNN seul et permet une légère réduction par rapport à la méthode de référence.
 
-Une évaluation globale a été réalisée sur 128 432 images afin de vérifier la fidélité de reconstruction et l'efficacité de la compression.
+![Comparaison des trois méthodes](Resultats_Finaux/comparaison_trois_methodes.png)
+
+## 5. Test global de compression sans perte — UINT32
+
+Une expérimentation distincte a été réalisée sur 128 432 images afin d'évaluer la reconstruction exacte et la réduction globale du stockage avec une représentation UINT32.
+
+**Résultats obtenus :**
 
 | Indicateur | Résultat |
 |---|---:|
-| Nombre d'images testées | 128 432 |
+| Images testées | 128 432 |
 | Images identiques | 128 432 |
 | Images différentes | 0 |
 | Taux de reconstruction exacte | 100 % |
@@ -239,26 +266,22 @@ Une évaluation globale a été réalisée sur 128 432 images afin de vérifier 
 | Réduction de stockage | 47,33 % |
 | Rapport de compression | 1,899:1 |
 
-Les résultats confirment que toutes les images testées ont été reconstruites exactement. La méthode permet une réduction du volume de stockage de 47,33 % sans perte des données.
+Cette expérience confirme une reconstruction exacte sur l'ensemble des images évaluées, avec une réduction de stockage de 47,33 %.
 
-### Graphiques du test global
+**Visualisation des résultats :**
 
-**Vérification de la reconstruction**
+![Reconstruction sans perte UINT32](Resultats_Finaux/reconstruction_lossless.png)
 
-![Reconstruction lossless](reconstruction_lossless.png)
+![Comparaison des tailles UINT32](Resultats_Finaux/tailles_lossless.png)
 
-**Comparaison des tailles**
+## 6. Conclusion du travail réalisé
 
-![Tailles lossless](tailles_lossless.png)
+Les travaux d'entraînement et d'expérimentation ont permis d'étudier plusieurs approches de compression sans perte appliquées aux images IRM cérébrales.
 
-### 10. Conclusion de mon travail
+Le modèle INN a permis de vérifier la reconstruction exacte sur 19 551 images, avec une réduction de stockage de 47,51 % lors de l'expérience ZIP.
 
-Les expérimentations ont porté sur plusieurs approches de compression et de reconstruction sans perte appliquées aux images IRM.
+L'expérimentation ZeroMaskCNN a également confirmé une reconstruction exacte sur 6 248 images, avec une réduction de stockage de 47,96 %, modèle inclus.
 
-Le modèle INN a permis de vérifier la reconstruction exacte sur 19 551 images. L'expérimentation ZeroMaskCNN a également obtenu une reconstruction exacte sur son jeu de test de 6 248 images, avec une réduction de stockage de 47,96 % dans cette expérience.
+La comparaison de trois méthodes a montré que la correction améliore légèrement le stockage par rapport à la baseline. Enfin, le test global UINT32 a confirmé une reconstruction exacte sur 128 432 images, avec une réduction de stockage de 47,33 %.
 
-La comparaison complémentaire des trois méthodes a montré que la version CNN corrigé apporte une légère amélioration par rapport à la baseline.
-
-Enfin, le test global UINT32 a confirmé une reconstruction exacte sur 128 432 images, avec une réduction du stockage de 47,33 %.
-
-Ces expérimentations permettent d'étudier à la fois la fidélité de reconstruction, l'efficacité de compression et les performances des différentes approches.
+Ces expériences ont permis d'étudier conjointement l'apprentissage des modèles, la fidélité de reconstruction, les performances d'exécution et l'efficacité du stockage.
