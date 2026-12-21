@@ -268,11 +268,19 @@ Une expérimentation distincte a été réalisée sur 128 432 images afin d'éva
 
 Cette expérience confirme une reconstruction exacte sur l'ensemble des images évaluées, avec une réduction de stockage de 47,33 %.
 
-**Visualisation des résultats :**
+### Visualisation des résultats
+
+**Reconstruction sans perte UINT32 :**
 
 ![Reconstruction sans perte UINT32](Resultats_Finaux/reconstruction_lossless.png)
 
+**Comparaison des tailles UINT32 :**
+
 ![Comparaison des tailles UINT32](Resultats_Finaux/tailles_lossless.png)
+
+**Comparaison visuelle des images originales et reconstruites :**
+
+![Comparaison des reconstructions](Resultats_Finaux/reconstruction_comparison.png)
 
 ## 6. Conclusion du travail réalisé
 
