@@ -94,3 +94,52 @@ Les tests vérifient les dimensions, la propagation des gradients, la modificati
 - **Étudiante 4 :** évaluation de la reconstruction et de l'efficacité de compression.
 
 **Remarque :** la reconstruction exacte ne garantit pas automatiquement une réduction de la taille des fichiers. Le taux de compression doit être mesuré séparément.tient les explications et les tests de construction du modèle.
+
+## Partie entraînement — Étudiante 3 : Malak Gueddou
+
+### 1. Configuration de l'entraînement
+
+Le modèle INN sans perte a été entraîné à partir du jeu de données IRM IXI-T1.
+
+Les paramètres utilisés sont les suivants :
+
+- Nombre d'époques : 3
+- Taille du lot (Batch Size) : 4
+- Optimiseur : Adam
+- Taux d'apprentissage : 0,001
+- Fonction de perte : erreur quadratique moyenne (MSE)
+- Répartition des données : 70 % entraînement, 15 % validation et 15 % test, avec séparation par patient.
+
+### 2. Résultats de l'entraînement
+
+| Époque | Loss entraînement | Loss validation |
+|---|---:|---:|
+| 1 | 0,00224526 | 0,00173107 |
+| 2 | 0,00172757 | 0,00166238 |
+| 3 | 0,00168228 | 0,00162845 |
+
+Loss du prédicteur sur le jeu de test : 0,00168062.
+
+### 3. Vérification de la reconstruction sans perte
+
+Une vérification a été effectuée sur les 19 551 images du jeu de test.
+
+- Nombre d'images testées : 19 551
+- Images reconstruites à l'identique : 19 551
+- Images présentant une différence : 0
+- Différence maximale : 0
+
+Toutes les images testées ont été reconstruites exactement à l'identique des images originales.
+
+### 4. Expérience de compression
+
+Une expérience de compression ZIP a été réalisée sur les données encodées et les résidus du jeu de test.
+
+- Taille originale : 1 281 294 336 octets
+- Taille de l'archive ZIP : 672 596 395 octets
+- Réduction de taille : 47,51 %
+- Facteur de compression : environ 1,905:1
+
+Après extraction de l'archive ZIP, les 19 551 images ont été reconstruites sans aucune différence.
+
+**Remarque :** ces résultats concernent uniquement le jeu de test. Le fichier contenant les poids du modèle n'est pas inclus dans l'archive ZIP. La compression de l'ensemble des 128 432 images n'a pas encore été évaluée.
