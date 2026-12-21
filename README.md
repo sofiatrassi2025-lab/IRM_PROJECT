@@ -143,3 +143,60 @@ Une expérience de compression ZIP a été réalisée sur les données encodées
 Après extraction de l'archive ZIP, les 19 551 images ont été reconstruites sans aucune différence.
 
 **Remarque :** ces résultats concernent uniquement le jeu de test. Le fichier contenant les poids du modèle n'est pas inclus dans l'archive ZIP. La compression de l'ensemble des 128 432 images n'a pas encore été évaluée.
+
+## Partie évaluation — Étudiante 4
+
+### 1. Travail déjà réalisé
+
+L'entraînement du modèle INN sans perte a été effectué sur le jeu de données IRM IXI-T1.
+
+Les vérifications réalisées sur le jeu de test ont donné les résultats suivants :
+
+- Nombre d'images testées : 19 551.
+- Images reconstruites à l'identique : 19 551.
+- Images différentes : 0.
+- Différence maximale entre les images originales et reconstruites : 0.
+- Réduction de taille obtenue avec ZIP sur les données encodées et les résidus : 47,51 %.
+- Facteur de compression obtenu : environ 1,905:1.
+
+Ces résultats constituent une première base pour l'évaluation. Ils concernent uniquement le jeu de test.
+
+### 2. Fichiers disponibles
+
+Les fichiers liés à l'entraînement sont disponibles dans :
+
+`results/training/`
+
+- `lossless_inn_train_subjects_epoch3_reproduced.pth` : poids du modèle entraîné.
+- `training_history.json` : historique des pertes d'entraînement et de validation.
+- `resultats_entrainement.txt` : résumé des résultats obtenus.
+
+L'architecture du modèle se trouve dans :
+
+`architecture_inn.py`
+
+### 3. Travail demandé pour l'évaluation
+
+L'objectif est d'évaluer les performances du modèle et de présenter les résultats de manière comparative.
+
+Les tâches à réaliser sont :
+
+1. Charger le modèle entraîné à partir du fichier `.pth`.
+2. Évaluer la reconstruction des images sur le jeu de test.
+3. Confirmer que la reconstruction est exactement identique aux images originales.
+4. Calculer et présenter les métriques adaptées à la compression sans perte, notamment le taux de compression, le facteur de compression et la taille des fichiers.
+5. Comparer les résultats obtenus avec des méthodes classiques de compression, notamment ZIP, JPEG et JPEG2000, en précisant les limites de comparaison avec les méthodes avec perte.
+6. Présenter les résultats sous forme de tableaux et de graphiques.
+7. Analyser les avantages et les limites de la méthode proposée.
+
+### 4. Précisions importantes
+
+- Le modèle doit être chargé avec l'architecture correspondante définie dans `architecture_inn.py`.
+- La reconstruction doit être vérifiée à partir des données encodées et des résidus nécessaires au décodage.
+- La réduction de taille de 47,51 % correspond à une expérience ZIP réalisée sur les données encodées et les résidus du jeu de test.
+- Le fichier des poids du modèle n'est pas inclus dans l'archive ZIP utilisée pour cette expérience.
+- Il ne faut pas présenter les résultats obtenus sur le jeu de test comme des résultats sur l'ensemble du dataset.
+
+### 5. Résultat attendu
+
+Produire une évaluation complète du modèle INN sans perte, avec des métriques, des comparaisons expérimentales, des tableaux, des graphiques et une interprétation des résultats.
