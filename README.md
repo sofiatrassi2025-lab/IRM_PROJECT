@@ -25,103 +25,147 @@ Les archives volumineuses (`IXI-T1.tar`, `ixi_slices_128.tar`) sont stockées su
 
 
 
- ##  Architecture du CNN Autoencodeur (ETUDIANTE 2)
+ # Architecture du modèle de compression IRM (ÉTUDIANTE 2)
 
-### 1. Objectif
+## 1. Objectif
 
-Cette partie consiste à concevoir un autoencodeur convolutionnel (CNN Autoencoder) 2D pour la compression et la reconstruction des images IRM cérébrales.
+Cette partie consiste à concevoir une architecture basée sur un réseau de neurones convolutionnel pour la compression sans perte des images IRM cérébrales.
 
-Le modèle est composé de deux parties :
-- **Encodeur :** extrait les caractéristiques de l'image et réduit progressivement ses dimensions.
-- **Décodeur :** reconstruit l'image à partir de la représentation compacte produite par l'encodeur.
+Contrairement à un autoencodeur classique, cette architecture utilise un mécanisme de prédiction CNN associé à une transformation réversible par opérations binaires XOR.
 
-### 2. Architecture du modèle
+L'objectif est de :
+- Extraire une représentation intermédiaire de l'image.
+- Prédire une partie des données à partir d'une autre.
+- Construire un résiduel réversible.
+- Permettre la reconstruction exacte de l'image originale.
 
-**Données d'entrée :**
+## 2. Données d'entrée
+
+Les images utilisées respectent les caractéristiques suivantes :
+
 - Taille : `128 × 128`
-- Canaux : `1` (image en niveaux de gris)
+- Canaux : `1` (niveaux de gris)
 - Type : `float32`
 - Valeurs des pixels : `[0, 1]`
+- Format d'entrée : `(B, 1, 128, 128)`
 
-**Encodeur :**
+## 3. Architecture du modèle
+
+### 3.1. Transformation de l'entrée
+
+L'architecture commence par deux opérations successives de `PixelUnshuffle(2)`.
+
+Ces transformations réorganisent les pixels dans les canaux sans supprimer d'information.
+
+| Étape | Dimensions |
+|---|---|
+| Image originale | `(B, 1, 128, 128)` |
+| Après PixelUnshuffle 1 | `(B, 4, 64, 64)` |
+| Après PixelUnshuffle 2 | `(B, 16, 32, 32)` |
+| Groupe A | `(B, 8, 32, 32)` |
+| Groupe B | `(B, 8, 32, 32)` |
+
+La représentation obtenue est divisée en deux groupes : A et B.
+
+### 3.2. Prédicteur CNN (IntegerPredictor)
+
+Le module `IntegerPredictor` utilise un réseau CNN pour prédire le groupe B à partir du groupe A.
+
+Il est constitué de :
 
 | Couche | Dimensions de sortie |
 |---|---|
-| Entrée | `(B, 1, 128, 128)` |
-| Conv2D + ReLU + MaxPool | `(B, 32, 64, 64)` |
-| Conv2D + ReLU + MaxPool | `(B, 64, 32, 32)` |
-| Conv2D + ReLU + MaxPool | `(B, 128, 16, 16)` |
-| Conv2D + ReLU + MaxPool | `(B, 128, 8, 8)` |
+| Entrée A | `(B, 8, 32, 32)` |
+| Conv2D (8 → 32) + ReLU | `(B, 32, 32, 32)` |
+| Conv2D (32 → 32) + ReLU | `(B, 32, 32, 32)` |
+| Conv2D (32 → 8) + Sigmoid | `(B, 8, 32, 32)` |
 
-**Espace latent :**
+La sortie du prédicteur est quantifiée à l'aide du mécanisme Straight-Through Estimator (STE), qui permet de conserver la propagation du gradient pendant l'entraînement.
 
-La représentation latente a la forme `(B, 128, 8, 8)`, soit 8 192 valeurs par image. Elle constitue la représentation compacte utilisée par le décodeur.
+### 3.3. Couplage prédictif réversible
 
-**Décodeur :**
+Le module `PredictiveIntegerCoupling` réalise deux opérations principales :
 
-| Couche | Dimensions de sortie |
-|---|---|
-| Entrée latente | `(B, 128, 8, 8)` |
-| ConvTranspose2D + ReLU | `(B, 128, 16, 16)` |
-| ConvTranspose2D + ReLU | `(B, 64, 32, 32)` |
-| ConvTranspose2D + ReLU | `(B, 32, 64, 64)` |
-| ConvTranspose2D + ReLU | `(B, 16, 128, 128)` |
-| Conv2D + Sigmoid | `(B, 1, 128, 128)` |
+- **Prédiction :** le CNN estime le groupe B à partir du groupe A.
+- **Calcul du résiduel :** pendant l'encodage, la prédiction est convertie en représentation binaire et combinée avec B par l'opération XOR.
 
-La sortie possède les mêmes dimensions que l'image d'entrée et ses valeurs sont comprises entre 0 et 1.
+Le résiduel est calculé comme suit :
 
-### 3. Fonction de perte
+`Residual = B_bits XOR Prediction_bits`
 
-Nous avons choisi la fonction **MSE (Mean Squared Error)** pour mesurer la différence entre l'image originale et l'image reconstruite.
+Pendant le décodage, la même prédiction est recalculée et l'opération XOR est appliquée une deuxième fois pour retrouver exactement les bits originaux de B.
+
+### 3.4. Reconstruction de l'image
+
+Après récupération des groupes A et B :
+
+1. Les deux groupes sont concaténés.
+2. Deux opérations successives de `PixelShuffle(2)` sont appliquées.
+3. L'image originale de dimensions `(B, 1, 128, 128)` est reconstruite.
+
+Cette opération permet une reconstruction exacte au niveau binaire, sous réserve d'utiliser les mêmes poids du modèle et les données encodées intactes.
+
+## 4. Fonction de perte
+
+La fonction de perte utilisée est la Mean Squared Error (MSE).
 
 ```python
 criterion = nn.MSELoss()
 ```
 
-Cette fonction sera utilisée pendant l'entraînement pour guider le modèle vers une meilleure reconstruction.
+Elle mesure la différence entre la prédiction du groupe B et sa valeur réelle.
 
-### 4. Utilisation du modèle
+Elle permet d'améliorer progressivement les performances du prédicteur CNN pendant l'entraînement.
 
-L'architecture est implémentée dans `autoencoder.py`.
+**Important :** cette perte optimise la prédiction. Elle ne mesure pas directement le taux de compression ni la qualité d'une reconstruction avec perte.
 
-Pour l'utiliser dans le notebook d'entraînement :
+## 5. Utilisation du modèle
+
+L'architecture est implémentée dans le fichier `architecture_inn.py`.
+
+La classe principale est :
 
 ```python
-from autoencoder import Autoencoder, criterion
+from architecture_inn import LosslessINNAutoencoder
 
-model = Autoencoder()
-
-# Encodage
-z = model.encode(images)
-
-# Reconstruction complète
-reconstructed = model(images)
+model = LosslessINNAutoencoder()
 ```
 
-**Format attendu de `images` :**
+Les principales méthodes sont :
 
-`(B, 1, 128, 128)`, type `float32`, valeurs normalisées entre 0 et 1.
+- `forward(x)` : retourne la prédiction et la cible pendant l'entraînement.
+- `encode(x)` : transforme l'image en deux éléments encodés : A et le résiduel.
+- `decode(A_encoded, residual)` : reconstruit l'image originale.
+- `prediction_loss(x)` : calcule la perte de prédiction MSE.
 
-Le modèle retourne une reconstruction de même forme que l'entrée. La méthode `decode(z)` permet également de reconstruire une image directement à partir d'une représentation latente.
+Format attendu :
 
-### 5. Tests réalisés
+`(B, 1, 128, 128)`, type `float32`.
 
-L'architecture a été testée avec des tenseurs artificiels afin de vérifier les dimensions à chaque étape.
+## 6. Tests de l'architecture
 
-Résultats obtenus avec un batch de 32 images :
+Les tests permettent de vérifier :
 
-| Élément | Forme |
-|---|---|
-| Entrée | `(32, 1, 128, 128)` |
-| Espace latent | `(32, 128, 8, 8)` |
-| Reconstruction | `(32, 1, 128, 128)` |
+- Les dimensions des tenseurs après les transformations.
+- La propagation des gradients pendant l'entraînement.
+- La modification des poids du réseau après une étape d'optimisation.
+- L'exactitude de la reconstruction après encodage et décodage.
+- La conservation de cette exactitude après sauvegarde et rechargement des poids.
 
-**Remarque :** ces tests vérifient le fonctionnement technique de l'architecture. Le modèle n'a pas encore été entraîné et aucune qualité de reconstruction n'a encore été évaluée.
+La reconstruction exacte est vérifiée par comparaison des représentations binaires des images originales et reconstruites.
 
-### 6. Répartition de la suite du travail
+## 7. Répartition du travail
 
-- **Étudiante 2 – Architecture :** conception et implémentation du CNN Autoencodeur (`autoencoder.py`).
-- **Étudiante 3 – Entraînement :** chargement des données avec `dataloader_ixi.py`, entraînement du modèle, utilisation de MSE comme fonction de perte et sauvegarde du modèle entraîné.
-- **Étudiante 4 – Évaluation :** évaluation des reconstructions avec PSNR, SSIM et mesures de compression.
+- **Étudiante 1 – Préparation des données :** audit, nettoyage, normalisation et préparation du dataset IXI-T1.
+- **Étudiante 2 – Architecture :** conception et implémentation de `LosslessINNAutoencoder` dans `architecture_inn.py`.
+- **Étudiante 3 – Entraînement :** entraînement du prédicteur CNN, optimisation de la fonction MSE et sauvegarde des poids.
+- **Étudiante 4 – Évaluation :** vérification de la reconstruction, calcul des métriques et évaluation de l'efficacité de compression.
 
+## 8. Remarque sur la compression
+
+La reconstruction sans perte garantit que l'image décodée est identique à l'image originale au niveau binaire.
+
+Cependant, cette propriété ne garantit pas à elle seule une réduction de la taille des fichiers.
+
+L'efficacité réelle de compression doit être mesurée en comparant la taille des données originales à celle des données encodées après application d'un codage adapté.
 Le notebook `model_architecture.ipynb` contient les explications et les tests de construction du modèle.
