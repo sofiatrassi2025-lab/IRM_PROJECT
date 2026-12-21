@@ -209,10 +209,56 @@ La vérification bit à bit a confirmé que les 6 248 images reconstruites sont 
 
 ![Performances ZeroMaskCNN](performances_zeromask.png)
 
-### 8. Conclusion de mon travail
+### 8. Comparaison des trois méthodes
 
-Les expérimentations ont permis d'étudier deux approches de compression sans perte : le modèle INN et la méthode complémentaire ZeroMaskCNN.
+Une comparaison complémentaire a été réalisée sur 6 177 images réparties en 49 batches afin d'évaluer l'impact du CNN et de la correction sur la taille des données compressées.
 
-L'expérience ZeroMaskCNN a obtenu une réduction de stockage de 47,96 %, en incluant la taille du modèle, avec une reconstruction exactement identique sur les 6 248 images du jeu de test.
+| Méthode | Taille totale |
+|---|---:|
+| Baseline | 211 338 028 octets |
+| CNN | 224 412 230 octets |
+| CNN corrigé | 210 280 961 octets |
 
-Ces résultats constituent une base expérimentale pour l'analyse des performances de la méthode proposée et sa comparaison avec les techniques classiques de compression.
+La méthode CNN seule augmente la taille de 6,19 % par rapport à la baseline. En revanche, la méthode CNN corrigé réduit la taille d'environ 0,50 %.
+
+Cette comparaison montre que la correction permet une légère amélioration du stockage par rapport à la méthode de référence.
+
+### 9. Test global de compression sans perte — UINT32
+
+Une évaluation globale a été réalisée sur 128 432 images afin de vérifier la fidélité de reconstruction et l'efficacité de la compression.
+
+| Indicateur | Résultat |
+|---|---:|
+| Nombre d'images testées | 128 432 |
+| Images identiques | 128 432 |
+| Images différentes | 0 |
+| Taux de reconstruction exacte | 100 % |
+| Erreur maximale | 0 |
+| Taille originale | 8,433 Go |
+| Taille compressée | 4,442 Go |
+| Réduction de stockage | 47,33 % |
+| Rapport de compression | 1,899:1 |
+
+Les résultats confirment que toutes les images testées ont été reconstruites exactement. La méthode permet une réduction du volume de stockage de 47,33 % sans perte des données.
+
+### Graphiques du test global
+
+**Vérification de la reconstruction**
+
+![Reconstruction lossless](reconstruction_lossless.png)
+
+**Comparaison des tailles**
+
+![Tailles lossless](tailles_lossless.png)
+
+### 10. Conclusion de mon travail
+
+Les expérimentations ont porté sur plusieurs approches de compression et de reconstruction sans perte appliquées aux images IRM.
+
+Le modèle INN a permis de vérifier la reconstruction exacte sur 19 551 images. L'expérimentation ZeroMaskCNN a également obtenu une reconstruction exacte sur son jeu de test de 6 248 images, avec une réduction de stockage de 47,96 % dans cette expérience.
+
+La comparaison complémentaire des trois méthodes a montré que la version CNN corrigé apporte une légère amélioration par rapport à la baseline.
+
+Enfin, le test global UINT32 a confirmé une reconstruction exacte sur 128 432 images, avec une réduction du stockage de 47,33 %.
+
+Ces expérimentations permettent d'étudier à la fois la fidélité de reconstruction, l'efficacité de compression et les performances des différentes approches.
