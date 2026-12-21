@@ -282,6 +282,8 @@ Cette expérience confirme une reconstruction exacte sur l'ensemble des images �
 
 ![Comparaison des reconstructions](Resultats_Finaux/reconstruction_comparison.png)
 
+![Deuxième exemple : image originale, image reconstruite et carte de différence](Resultats_Finaux/exemple_reconstruction_2.png)
+
 ## 6. Conclusion du travail réalisé
 
 Les travaux d'entraînement et d'expérimentation ont permis d'étudier plusieurs approches de compression sans perte appliquées aux images IRM cérébrales.
