@@ -295,3 +295,67 @@ L'expérimentation ZeroMaskCNN a également confirmé une reconstruction exacte 
 La comparaison de trois méthodes a montré que la correction améliore légèrement le stockage par rapport à la baseline. Enfin, le test global UINT32 a confirmé une reconstruction exacte sur 128 432 images, avec une réduction de stockage de 47,33 %.
 
 Ces expériences ont permis d'étudier conjointement l'apprentissage des modèles, la fidélité de reconstruction, les performances d'exécution et l'efficacité du stockage.
+
+## Guide de passation — Étudiante 4 : Évaluation
+
+Cette section indique où trouver les fichiers nécessaires pour poursuivre le projet et réaliser l'évaluation des modèles entraînés.
+
+### 1. Données du projet
+
+| Fichier | Emplacement | Utilisation |
+|---|---|---|
+| `ixi_slices_128.tar` | Google Drive partagé `Projet_IRM` | Images IRM préparées pour les expériences. |
+| `slices_splits.csv` | Racine du dépôt | Identifier les images des ensembles train, validation et test. |
+| `ixi_audit_report.csv` | Racine du dépôt | Consulter les résultats de l'audit du dataset. |
+
+**Important :** les archives volumineuses sont conservées sur Google Drive et ne sont pas versionnées sur GitHub.
+
+### 2. Architecture des modèles
+
+| Fichier | Emplacement | Utilisation |
+|---|---|---|
+| `architecture_inn.py` | Racine du dépôt | Architecture du modèle Lossless INN. |
+| `model_autoencoder.py` | Racine du dépôt | Architecture de l'autoencodeur CNN. |
+| `Architecture_INN_Lossless.ipynb` | Racine du dépôt | Notebook consacré à l'architecture et aux tests du modèle INN. |
+
+### 3. Fichiers d'entraînement — Étudiante 3
+
+Les scripts et expériences d'entraînement sont regroupés dans `results/training/`.
+
+| Fichier | Utilisation |
+|---|---|
+| `training_inn.py` | Script Python d'entraînement du modèle INN. |
+| `training_zeromask.py` | Script Python d'entraînement du modèle ZeroMaskCNN. |
+| `Lossless_INN_and_ZeroMaskCNN_Training.ipynb` | Notebook regroupant les expériences des deux modèles. |
+| `training_history.json` | Historique des pertes d'entraînement et de validation, selon l'expérience enregistrée. |
+| `training_results.txt` | Résumé textuel des résultats d'entraînement, selon les expériences qui y sont documentées. |
+
+### 4. Modèles entraînés et résultats nécessaires
+
+Les fichiers de poids des modèles (`.pth`) doivent être récupérés dans le dossier de sauvegarde utilisé pendant l'entraînement, puis mis à disposition de l'étudiante 4.
+
+Ils sont nécessaires pour recharger les modèles et effectuer les évaluations sans recommencer leur entraînement.
+
+Les résultats de test et les fichiers de mesures doivent également être consultés pour distinguer les résultats déjà obtenus des nouvelles expériences.
+
+### 5. Travail à réaliser par l'étudiante 4
+
+À partir des données, architectures et modèles entraînés, l'évaluation doit comprendre :
+
+1. Le chargement des modèles entraînés.
+2. La reconstruction des images IRM sur le jeu de test.
+3. La vérification de l'identité exacte entre les images originales et reconstruites pour les méthodes sans perte.
+4. Le calcul des métriques adaptées : PSNR, SSIM, taux de compression, facteur de compression et tailles des fichiers.
+5. La comparaison des méthodes INN et ZeroMaskCNN avec les méthodes classiques ZIP, JPEG et JPEG2000.
+6. La présentation des résultats sous forme de tableaux et de graphiques.
+7. L'analyse des performances, des avantages et des limites de chaque méthode.
+
+### 6. Consignes importantes
+
+- Utiliser le même jeu de test pour comparer les méthodes lorsque cela est possible.
+- Ne pas confondre les résultats d'entraînement, de validation et de test.
+- Préciser si les tailles des modèles sont incluses dans le calcul de la compression.
+- Pour une méthode annoncée sans perte, vérifier que les images reconstruites sont strictement identiques aux originales.
+- Ne pas présenter les résultats d'une expérience sur un sous-ensemble comme des résultats obtenus sur tout le dataset.
+
+**Objectif :** permettre à l'étudiante 4 de retrouver facilement les ressources du projet, de reprendre les modèles déjà entraînés et de réaliser une évaluation indépendante et documentée.
