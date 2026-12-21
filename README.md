@@ -195,6 +195,20 @@ L'évaluation a été effectuée sur 6 248 images du jeu de test.
 
 La vérification bit à bit a confirmé que les 6 248 images reconstruites sont exactement identiques aux images originales.
 
+### Graphiques des résultats
+
+**Comparaison des tailles de stockage**
+
+![Comparaison du stockage](comparaison_stockage.png)
+
+**Temps d'exécution**
+
+![Temps d'exécution](temps_execution.png)
+
+**Performances de ZeroMaskCNN**
+
+![Performances ZeroMaskCNN](performances_zeromask.png)
+
 ### 8. Conclusion de mon travail
 
 Les expérimentations ont permis d'étudier deux approches de compression sans perte : le modèle INN et la méthode complémentaire ZeroMaskCNN.
