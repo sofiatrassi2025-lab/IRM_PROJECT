@@ -1,0 +1,33 @@
+Résultats de l'entraînement — Malak Gueddou
+
+Nombre d'époques : 3
+Taille du lot : 4
+Optimiseur : Adam
+Taux d'apprentissage : 0.001
+Fonction de perte : MSELoss
+
+Loss d'entraînement :
+Époque 1 : 0.00224526
+Époque 2 : 0.00172757
+Époque 3 : 0.00168228
+
+Loss de validation :
+Époque 1 : 0.00173107
+Époque 2 : 0.00166238
+Époque 3 : 0.00162845
+
+Loss du prédicteur sur le jeu de test : 0.00168062
+
+Vérification de reconstruction :
+Images testées : 19551
+Images identiques : 19551
+Images différentes : 0
+Différence maximale : 0
+
+Expérience de compression ZIP :
+Taille originale : 1281294336 octets
+Taille ZIP : 672596395 octets
+Réduction : 47.51 %
+Facteur de compression : 1.905:1
+
+Les résultats de compression concernent uniquement le jeu de test.
